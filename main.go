@@ -11,9 +11,10 @@ import (
 	"time"
 
 	"boot.dev/linko/internal/store"
+
 )
 
-var logger  = log.New(os.Stderr,"DEBUG: ",log.LstdFlags)
+
 
 func main() {
 	
@@ -30,12 +31,24 @@ func main() {
 }
 
 func run(ctx context.Context, cancel context.CancelFunc, httpPort int, dataDir string) int {
-	st, err := store.New(dataDir)
+		standardLogger := log.New(os.Stderr,"DEBUG:",log.LstdFlags)
+	acessLogFile,err := os.OpenFile("linko.access.log",os.O_CREATE|os.O_WRONLY|os.O_APPEND,0o644)
+	if err!=nil{
+		standardLogger.Printf("failed to open log file: %v\n", err)
+		os.Exit(1)
+	}
+	defer acessLogFile.Close()
+	acessLogger := log.New(acessLogFile,"INFO:",log.LstdFlags)
+
+
+	st, err := store.New(dataDir,standardLogger)
 	if err != nil {
-		logger.Fatalf("failed to create store: %v\n", err)
+		standardLogger.Fatalf("failed to create store: %v\n", err)
 		return 1
 	}
-	s := newServer(*st, httpPort, cancel)
+	s := newServer(*st, httpPort, cancel,acessLogger)
+
+	
 	var serverErr error
 	go func() {
 		serverErr = s.start()
@@ -46,12 +59,12 @@ func run(ctx context.Context, cancel context.CancelFunc, httpPort int, dataDir s
 	defer cancel()
 
 	if err := s.shutdown(shutdownCtx); err != nil {
-		logger.Fatalf("failed to shutdown server: %v\n", err)
+		standardLogger.Fatalf("failed to shutdown server: %v\n", err)
 		return 1
 	}
-	logger.Println("Linko is shutting down")
+	standardLogger.Println("Linko is shutting down")
 	if serverErr != nil {
-		logger.Fatalf("server error: %v\n", serverErr)
+		standardLogger.Fatalf("server error: %v\n", serverErr)
 		return 1
 	}
 	return 0

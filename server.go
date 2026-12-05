@@ -4,7 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	
+	"log"
+
 	"net"
 	"net/http"
 	"os"
@@ -16,20 +17,23 @@ type server struct {
 	httpServer *http.Server
 	store      store.Store
 	cancel     context.CancelFunc
+	logger 	   *log.Logger
 }
 
-func newServer(store store.Store, port int, cancel context.CancelFunc) *server {
+func newServer(store store.Store, port int, cancel context.CancelFunc, logger *log.Logger) *server {
 	mux := http.NewServeMux()
+	
 
 	srv := &http.Server{
 		Addr:    fmt.Sprintf(":%d", port),
-		Handler: mux,
+		Handler: requestLogger(logger)(mux),
 	}
 
 	s := &server{
 		httpServer: srv,
 		store:      store,
 		cancel:     cancel,
+		logger: logger,
 	}
 
 	mux.HandleFunc("GET /", s.handlerIndex)
@@ -50,9 +54,9 @@ func (s *server) start() error {
 	}
 	tcpAddr,ok:=ln.Addr().( *net.TCPAddr)
 	if ok==false {
-		logger.Fatalln("Not TCP !")
+		s.logger.Fatalln("Not TCP !")
 	}
-	logger.Printf("Linko is running on http://localhost:%d",tcpAddr.Port)
+	s.logger.Printf("Linko is running on http://localhost:%d",tcpAddr.Port)
 	if err := s.httpServer.Serve(ln); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
