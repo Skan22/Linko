@@ -4,21 +4,16 @@ import (
 	"context"
 	"flag"
 
-	"log"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
 	"boot.dev/linko/internal/store"
-
 )
 
-
-
 func main() {
-	
-	
+
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 
 	httpPort := flag.Int("port", 8899, "port to listen on")
@@ -31,24 +26,14 @@ func main() {
 }
 
 func run(ctx context.Context, cancel context.CancelFunc, httpPort int, dataDir string) int {
-		standardLogger := log.New(os.Stderr,"DEBUG:",log.LstdFlags)
-	acessLogFile,err := os.OpenFile("linko.access.log",os.O_CREATE|os.O_WRONLY|os.O_APPEND,0o644)
-	if err!=nil{
-		standardLogger.Printf("failed to open log file: %v\n", err)
-		os.Exit(1)
-	}
-	defer acessLogFile.Close()
-	acessLogger := log.New(acessLogFile,"INFO:",log.LstdFlags)
-
-
-	st, err := store.New(dataDir,standardLogger)
+	logger := initializeLogger()
+	st, err := store.New(dataDir, logger)
 	if err != nil {
-		standardLogger.Fatalf("failed to create store: %v\n", err)
+		logger.Fatalf("failed to create store: %v\n", err)
 		return 1
 	}
-	s := newServer(*st, httpPort, cancel,acessLogger)
+	s := newServer(*st, httpPort, cancel, logger)
 
-	
 	var serverErr error
 	go func() {
 		serverErr = s.start()
@@ -59,12 +44,12 @@ func run(ctx context.Context, cancel context.CancelFunc, httpPort int, dataDir s
 	defer cancel()
 
 	if err := s.shutdown(shutdownCtx); err != nil {
-		standardLogger.Fatalf("failed to shutdown server: %v\n", err)
+		logger.Fatalf("failed to shutdown server: %v\n", err)
 		return 1
 	}
-	standardLogger.Println("Linko is shutting down")
+	logger.Println("Linko is shutting down")
 	if serverErr != nil {
-		standardLogger.Fatalf("server error: %v\n", serverErr)
+		logger.Fatalf("server error: %v\n", serverErr)
 		return 1
 	}
 	return 0
