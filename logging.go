@@ -1,26 +1,29 @@
 package main
 
 import (
+	"bufio"
 	"io"
 	"log"
 	"os"
 )
 
-func initializeLogger() *log.Logger {
-	logFile := os.Getenv("LINKO_LOG_FILE")
+func initializeLogger(logFile string) *log.Logger {
+	
 
 	if logFile != "" {
 		acessLogFile, err := os.OpenFile(logFile, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 		if err != nil {
 			log.Fatalf("failed to open log file: %v\n", err)
-			os.Exit(1)
+			
 		}
+		bufferedFile :=bufio.NewWriterSize(acessLogFile,8192)
+		
+		multiWriter := io.MultiWriter(bufferedFile, os.Stderr)
 
-		multiWriter := io.MultiWriter(acessLogFile, os.Stderr)
 		return log.New(multiWriter, "", log.LstdFlags)
 
 	} else {
-		return log.New(os.Stderr, "", log.LstdFlags)
+		return (log.New(os.Stderr, "", log.LstdFlags))
 
 	}
 

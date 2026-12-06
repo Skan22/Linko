@@ -26,7 +26,8 @@ func main() {
 }
 
 func run(ctx context.Context, cancel context.CancelFunc, httpPort int, dataDir string) int {
-	logger := initializeLogger()
+	logFile := os.Getenv("LINKO_LOG_FILE")
+	logger := initializeLogger(logFile)
 	st, err := store.New(dataDir, logger)
 	if err != nil {
 		logger.Fatalf("failed to create store: %v\n", err)
