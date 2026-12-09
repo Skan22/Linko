@@ -4,7 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
+
+	"log/slog"
 
 	"net"
 	"net/http"
@@ -17,10 +18,10 @@ type server struct {
 	httpServer *http.Server
 	store      store.Store
 	cancel     context.CancelFunc
-	logger     *log.Logger
+	logger     *slog.Logger
 }
 
-func newServer(store store.Store, port int, cancel context.CancelFunc, logger *log.Logger) *server {
+func newServer(store store.Store, port int, cancel context.CancelFunc, logger *slog.Logger) *server {
 	mux := http.NewServeMux()
 
 	srv := &http.Server{
@@ -53,9 +54,10 @@ func (s *server) start() error {
 	}
 	tcpAddr, ok := ln.Addr().(*net.TCPAddr)
 	if ok == false {
-		s.logger.Fatalln("Not TCP !")
+		s.logger.Info("Not TCP !")
+		os.Exit(1)
 	}
-	s.logger.Printf("Linko is running on http://localhost:%d", tcpAddr.Port)
+	s.logger.Debug(fmt.Sprintf("Linko is running on http://localhost:%d", tcpAddr.Port))
 	if err := s.httpServer.Serve(ln); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}

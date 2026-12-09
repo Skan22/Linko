@@ -2,14 +2,14 @@ package main
 
 import (
 	"bufio"
-	"io"
-	"log"
+
+	"log/slog"
 	"os"
 )
 
 type closefunc func() error
 
-func initializeLogger(logFile string) (*log.Logger, closefunc, error) {
+func initializeLogger(logFile string) (*slog.Logger, closefunc, error) {
 
 	if logFile != "" {
 		accessLogFile, err := os.OpenFile(logFile, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
@@ -20,8 +20,9 @@ func initializeLogger(logFile string) (*log.Logger, closefunc, error) {
 		}
 		bufferedFile := bufio.NewWriterSize(accessLogFile, 8192)
 
-		multiWriter := io.MultiWriter(bufferedFile, os.Stderr)
-		logger := log.New(multiWriter, "", log.LstdFlags)
+		infoHandler := slog.NewJSONHandler(bufferedFile, &slog.HandlerOptions{Level: slog.LevelInfo})
+		debugHandler := slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug})
+		logger := slog.New(slog.NewMultiHandler(infoHandler, debugHandler))
 
 		closeFunc := closefunc(func() error {
 			err := bufferedFile.Flush()
@@ -38,7 +39,7 @@ func initializeLogger(logFile string) (*log.Logger, closefunc, error) {
 			return nil
 		})
 
-		return (log.New(os.Stderr, "", log.LstdFlags)), closeFunc, nil
+		return slog.New(slog.NewTextHandler(os.Stderr, nil)), closeFunc, nil
 
 	}
 
